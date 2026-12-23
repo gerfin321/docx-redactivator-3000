@@ -1,0 +1,14 @@
+bin/
+obj/
+.vs/
+.idea/
+*.user
+*.suo
+*.exe
+*.pdb
+*.docx
+*.rtf
+*.tmp
+Thumbs.db
+Desktop.ini
+.env
