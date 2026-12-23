@@ -12,3 +12,4 @@ obj/
 Thumbs.db
 Desktop.ini
 .env
+!/release/Докс-редактиватор 3000 Portable.exe
