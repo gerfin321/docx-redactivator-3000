@@ -22,6 +22,7 @@ class PageBox : RichTextBox
         HorizontalScrollBarVisibility = ScrollBarVisibility.Auto;
         IsInactiveSelectionHighlightEnabled = true;
         AllowDrop = false;
+        IsDocumentEnabled = true;
         DataObject.AddPastingHandler(this, (s, e) => { if (e.DataObject.GetDataPresent(DataFormats.UnicodeText)) e.FormatToApply = DataFormats.UnicodeText; else e.CancelCommand(); });
     }
     public D.Font BaseFont = new D.Font("Calibri", 12);
@@ -104,7 +105,7 @@ class PageBox : RichTextBox
         return -1;
     }
 }
-class PageLayout
+partial class PageLayout
 {
     static readonly XNamespace w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main", r = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
     static readonly XNamespace rel = "http://schemas.openxmlformats.org/package/2006/relationships", ct = "http://schemas.openxmlformats.org/package/2006/content-types";
@@ -122,7 +123,7 @@ class PageLayout
         var entry = z.GetEntry(path);
         if (entry == null)
             return null;
-        if (entry.Length > 64000000)
+        if (z.Mode == ZipArchiveMode.Read && entry.Length > 64000000)
             throw new InvalidDataException("Слишком большой XML.");
         using (var input = entry.Open())
             return XDocument.Load(input, LoadOptions.PreserveWhitespace);
@@ -244,18 +245,18 @@ class PageLayout
             return;
         try
         {
-            using (var input = entry.Open())
+            using (var packed = entry.Open())
+            using (var input = new MemoryStream())
             {
+                packed.CopyTo(input);
+                input.Position = 0;
                 var bmp = new BitmapImage();
                 bmp.BeginInit();
                 bmp.CacheOption = BitmapCacheOption.OnLoad;
-                bmp.DecodePixelWidth = 1100;
                 bmp.StreamSource = input;
                 bmp.EndInit();
                 bmp.Freeze();
-                var extent = item.Descendants().FirstOrDefault(z => z.Name.LocalName == "extent");
-                double pixels = ((double?)extent?.Attribute("cx") ?? 5715000) / 9525;
-                var image = new Image { Source = bmp, Width = Math.Max(1, Math.Min(pixels, 640)), Stretch = Stretch.Uniform };
+                var image = Picture(bmp, PictureWidth(item));
                 p.Inlines.Add(new InlineUIContainer(image) { Tag = item });
             }
         }
@@ -434,6 +435,7 @@ class PageLayout
                 new XElement(ct + "Override", new XAttribute("PartName", "/word/document.xml"), new XAttribute("ContentType", "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"))));
                 Part(z, "_rels/.rels", new XElement(rel + "Relationships", new XElement(rel + "Relationship", new XAttribute("Id", "rId1"), new XAttribute("Type", r.NamespaceName + "/officeDocument"), new XAttribute("Target", "word/document.xml"))));
             }
+            SavePictures(z, result);
             Part(z, "word/document.xml", result);
         }
     }

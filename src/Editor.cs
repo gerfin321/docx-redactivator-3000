@@ -7,7 +7,7 @@ using System.Text.RegularExpressions;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Threading;
-class Editor : Form
+partial class Editor : Form
 {
     PageBox box = new PageBox(); PageLayout layout = new PageLayout(); bool fit;
     Color ink = Color.FromArgb(28, 38, 61), accent = Color.FromArgb(74, 68, 204);
@@ -32,7 +32,7 @@ class Editor : Form
     }
     void Split()
     {
-        bar.Controls.Add(new Panel { Width = 1, Height = 22, Margin = new Padding(8, 6, 8, 0), BackColor = Color.Gainsboro });
+        bar.Controls.Add(new Panel { Width = 1, Height = 22, Margin = new Padding(4, 6, 4, 0), BackColor = Color.Gainsboro });
     }
     void Combo(ComboBox c, int width)
     {
@@ -128,7 +128,7 @@ class Editor : Form
             fonts.Items.Add(f.Name);
         foreach (var n in "8 9 10 11 12 13 14 16 18 20 22 24 26 28 32 36 40 48 56 64 72".Split(' '))
             sizes.Items.Add(n);
-        Combo(fonts, 162);
+        Combo(fonts, 128);
         Combo(sizes, 55);
         Split();
         bold = Btn(bar, "Ж", 36, "Полужирный  Ctrl+B", () => Toggle(FontStyle.Bold), "Arial", 11, FontStyle.Bold);
@@ -141,7 +141,8 @@ class Editor : Form
         Btn(bar, "Справа", 70, "Ctrl+R", () => Align(HorizontalAlignment.Right));
         Btn(bar, "• Список", 85, "Маркированный список", () => { box.Bullets(); Mark(); });
         Split();
-        Btn(bar, "Найти", 65, "Ctrl+F", FindText);
+        Btn(bar, "Найти", 60, "Ctrl+F", FindText);
+        InitPictures();
         var foot = new Panel { Dock = DockStyle.Bottom, Height = 42, Padding = new Padding(20, 4, 16, 4) };
         stats.Dock = DockStyle.Left;
         stats.Width = 230;
@@ -166,7 +167,7 @@ class Editor : Form
         var host = new System.Windows.Forms.Integration.ElementHost { Dock = DockStyle.Fill, Child = box };
         box.PreviewKeyDown += (s, e) => { if (System.Windows.Input.Keyboard.Modifiers.HasFlag(System.Windows.Input.ModifierKeys.Control)) { var k = e.Key; if (k == System.Windows.Input.Key.O || k == System.Windows.Input.Key.S || k == System.Windows.Input.Key.N || k == System.Windows.Input.Key.F) { e.Handled = true; if (k == System.Windows.Input.Key.O) Open(); else if (k == System.Windows.Input.Key.S) Save(System.Windows.Input.Keyboard.Modifiers.HasFlag(System.Windows.Input.ModifierKeys.Shift)); else if (k == System.Windows.Input.Key.N) Change(null); else FindText(); } } };
         paper.Controls.Add(host);
-        Controls.AddRange(new Control[] { desk, foot, bar, head });
+        Controls.AddRange(new Control[] { desk, foot, pictures, bar, head });
         EventHandler layoutHeader = (s, e) => name.Width = Math.Max(40, head.Width - 720);
         InitStyles();
         EventHandler layoutDesk = (s, e) => LayoutPage();
@@ -278,6 +279,7 @@ class Editor : Form
             loading = true;
             UseWaitCursor = true;
             var next = new PageLayout(path);
+            ClearPicture();
             box.Document = next.doc;
             layout = next;
             file = path;
